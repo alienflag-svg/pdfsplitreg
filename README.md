@@ -9,11 +9,11 @@ Features
 - Name template placeholder: {0},{1}... for groups, {name} for original file name, {date} for current date, {number} for index number
 
 Requirements
-- Python 3.14+ with: pymupdf
+- Python 3.14+ with: pdf_oxide
 
 Install
 ```
-pip install pymupdf 
+pip install pdf_oxide 
 ```
 
 Run

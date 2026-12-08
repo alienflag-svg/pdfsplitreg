@@ -5,10 +5,20 @@ import datetime
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext
 
+
+
+
+
+# try:
+#     import pymupdf as fitz
+# except ImportError:
+#     raise SystemExit("Install dependency: pip install pymupdf")
+
+
 try:
-    import pymupdf as fitz
+    from pdf_oxide import PdfDocument
 except ImportError:
-    raise SystemExit("Install dependency: pip install pymupdf")
+    raise SystemExit("Install dependency: pip install pdf_oxide")
 
 
 def safe_filename(name):
@@ -38,7 +48,8 @@ def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_
         return
 
     try:
-        doc = fitz.open(pdf_path)
+        doc = PdfDocument(pdf_path)
+        #doc = fitz.open(pdf_path)
     except Exception as e:
         log(f"Couldn't open PDF: {e}\n")
         return
@@ -47,7 +58,9 @@ def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_
     today = datetime.date.today().strftime("%Y.%m.%d")
 
     try:
-        total = len(doc)
+        #total = len(doc)
+        total = doc.page_count() 
+
         log(f"Pages total: {total}\n"
             f"Destination folder: {dest_folder}\n"
             f"Search pattern: {search_pattern}\n"
@@ -63,8 +76,9 @@ def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_
                 log("\n[HALT] Halt upon user request.\n")
                 return
 
-            page = doc[i]
-            text = page.get_text("text")
+            #page = doc[i]
+            text = doc.extract_text(i)
+            #text = page.get_text("text")
             if not text.strip():
                 skipped_no_text += 1
                 log(f"[page {i+1}] skipped — no text layer\n")
@@ -97,10 +111,11 @@ def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_
                 dst = unique_path(dst)
 
             try:
-                new_doc = fitz.open()
-                new_doc.insert_pdf(doc, from_page=i, to_page=i)
-                new_doc.save(dst)
-                new_doc.close()
+                # new_doc = fitz.open()
+                # new_doc.insert_pdf(doc, from_page=i, to_page=i)
+                # new_doc.save(dst)
+                # new_doc.close()
+                doc.extract_pages([i], dst)
             except Exception as e:
                 log(f"[page {i+1}] failed to save: {e}\n")
                 continue
@@ -211,9 +226,11 @@ class App(tk.Tk):
         if p:
             self.dest_var.set(p)
 
+    # --- лог ---
     def log(self, msg):
+        from datetime import datetime
         self.log_widget.configure(state="normal")
-        self.log_widget.insert("end", msg)
+        self.log_widget.insert("end", datetime.now().strftime("%H:%M:%S")+" "+ msg)
         self.log_widget.see("end")
         self.log_widget.configure(state="disabled")
 

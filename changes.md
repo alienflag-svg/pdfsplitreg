@@ -1,0 +1,1 @@
+08.06.2026 v.1.1 Use pdf_oxcide instead of pymupdf for extracting text from pdf; added %time% to log line
