@@ -35,7 +35,8 @@ def unique_path(dst):
     return f"{base}_{i}{ext}"
 
 
-def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_event=None):
+def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_event=None,
+                dry_run=True):
     def stopped():
         return stop_event is not None and stop_event.is_set()
 
@@ -65,6 +66,7 @@ def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_
             f"Destination folder: {dest_folder}\n"
             f"Search pattern: {search_pattern}\n"
             f"Name template:   {name_template}\n"
+            f"Dry run:   {dry_run}\n"
             + "=" * 60 + "\n")
 
         saved = 0
@@ -110,19 +112,24 @@ def process_pdf(pdf_path, dest_folder, search_pattern, name_template, log, stop_
             if os.path.exists(dst):
                 dst = unique_path(dst)
 
-            try:
-                # new_doc = fitz.open()
-                # new_doc.insert_pdf(doc, from_page=i, to_page=i)
-                # new_doc.save(dst)
-                # new_doc.close()
-                doc.extract_pages([i], dst)
-            except Exception as e:
-                log(f"[page {i+1}] failed to save: {e}\n")
-                continue
+            if(not dry_run):
+                try:
+                    # new_doc = fitz.open()
+                    # new_doc.insert_pdf(doc, from_page=i, to_page=i)
+                    # new_doc.save(dst)
+                    # new_doc.close()
+                    doc.extract_pages([i], dst)
+                except Exception as e:
+                    log(f"[page {i+1}] failed to save: {e}\n")
+                    continue
 
-            saved += 1
-            log(f"[page {i+1}] OK -> {os.path.basename(dst)}  "
-                f"(match: '{match.group(0)}')\n")
+                saved += 1
+                log(f"[page {i+1}] OK -> {os.path.basename(dst)}  "
+                    f"(match: '{match.group(0)}')\n")
+            else:
+                saved += 1
+                log(f"TEST: [page {i+1}] OK -> {os.path.basename(dst)}  "
+                    f"(match: '{match.group(0)}')\n")
 
         log("=" * 60 + "\n"
             f"Pages saved: {saved}\n"
@@ -191,6 +198,14 @@ class App(tk.Tk):
             fg="gray", wraplength=720, justify="left",
         ).grid(row=row, column=0, columnspan=3, sticky="w", **pad)
         row += 1
+        
+        # Пробный прогон
+        self.dry_run_var = tk.BooleanVar(value=True)
+        tk.Checkbutton(self, text="Test run (no rename or move, just log)",
+                    variable=self.dry_run_var).grid(row=row, column=0, columnspan=3, sticky="w", **pad)
+        
+        row += 1
+
 
         btn_frame = tk.Frame(self)
         btn_frame.grid(row=row, column=0, columnspan=3, sticky="we", **pad)
@@ -278,7 +293,7 @@ class App(tk.Tk):
         def worker():
             try:
                 process_pdf(pdf_path, dest, search, name_tpl, self.log,
-                            stop_event=self.stop_event)
+                            stop_event=self.stop_event, dry_run=self.dry_run_var)
             finally:
                 self.after(0, self._reset_buttons)
 
